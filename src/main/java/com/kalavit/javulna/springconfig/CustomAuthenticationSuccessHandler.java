@@ -27,19 +27,19 @@ public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {        
-        response.addCookie(createUserCookie(authentication.getPrincipal()));
+        response.addCookie(createUserCookie(request, authentication.getPrincipal()));
         response.setContentType("application/json");
         response.getWriter().write("{\"name\":\""+Encode.forJavaScript(authentication.getName())+"\"}");
     }
     
     public static final String USER_AUTHENTICATION_EXTRA_SECURITY = "USER_AUTHENTICATION_EXTRA_SECURITY";
 
-    private Cookie createUserCookie(Object principal) {
+    private Cookie createUserCookie(HttpServletRequest request, Object principal) {
         String userData = Base64.getEncoder().encodeToString(SerializationUtil.serialize(principal));
         Cookie cookie = new Cookie(USER_AUTHENTICATION_EXTRA_SECURITY, userData);
         cookie.setMaxAge(Integer.MAX_VALUE);
         cookie.setHttpOnly(true);
-        cookie.setSecure(true);
+        cookie.setSecure(request.isSecure());
         return cookie;
     }
 }
