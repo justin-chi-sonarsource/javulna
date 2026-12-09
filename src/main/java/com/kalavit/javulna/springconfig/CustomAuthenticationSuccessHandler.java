@@ -5,14 +5,15 @@
  */
 package com.kalavit.javulna.springconfig;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kalavit.javulna.utils.SerializationUtil;
 import java.io.IOException;
 import java.util.Base64;
+import java.util.Collections;
 import javax.servlet.ServletException;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import org.owasp.encoder.Encode;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -24,12 +25,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {        
         response.addCookie(createUserCookie(request, authentication.getPrincipal()));
         response.setContentType("application/json");
-        response.getWriter().write("{\"name\":\""+Encode.forJavaScript(authentication.getName())+"\"}");
+        OBJECT_MAPPER.writeValue(response.getWriter(),
+                Collections.singletonMap("name", authentication.getName()));
     }
     
     public static final String USER_AUTHENTICATION_EXTRA_SECURITY = "USER_AUTHENTICATION_EXTRA_SECURITY";
