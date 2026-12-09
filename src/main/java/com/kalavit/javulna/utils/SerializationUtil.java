@@ -8,8 +8,12 @@ package com.kalavit.javulna.utils;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InvalidClassException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.ObjectStreamClass;
+import java.util.Arrays;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,16 +47,37 @@ public class SerializationUtil {
         }
     }
 
+    private static final List<String> ALLOWED_CLASSES = Arrays.asList(
+            "com.kalavit.javulna.model.User",
+            "com.kalavit.javulna.model.BaseEntity",
+            "java.util.Date",
+            "java.sql.Timestamp");
+
     public static Object readUserFromFile(byte[] byteArray) {
         ObjectInputStream ist;
         try {
-            ist = new ObjectInputStream(new ByteArrayInputStream(byteArray));
+            ist = new SecureObjectInputStream(new ByteArrayInputStream(byteArray));
             Object obj = ist.readObject();
             return obj;
         } catch (IOException | ClassNotFoundException ex) {
             throw new RuntimeException(ex);
         }
 
+    }
+
+    private static class SecureObjectInputStream extends ObjectInputStream {
+
+        SecureObjectInputStream(ByteArrayInputStream in) throws IOException {
+            super(in);
+        }
+
+        @Override
+        protected Class<?> resolveClass(ObjectStreamClass osc) throws IOException, ClassNotFoundException {
+            if (!ALLOWED_CLASSES.contains(osc.getName())) {
+                throw new InvalidClassException("Unauthorized deserialization attempt", osc.getName());
+            }
+            return super.resolveClass(osc);
+        }
     }
 
 }
